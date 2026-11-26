@@ -16,13 +16,15 @@ What a reviewer should be able to repeat back:
 - a vector kept with its photo as text (float16) comes back within 0.001;
 - the photo-type probe answers in its own classes and says nothing below its line,
   and a probe trained on another model's numbers is refused;
-- this build ships without a lock, so `installed()` is None and nothing else changes.
+- the code ships without a lock, so `installed()` is None and nothing else changes,
+  unless the image names its lock and folder (STRATUM_SIGLIP_LOCK, STRATUM_SIGLIP_DIR).
 """
 
 from __future__ import annotations
 
 import json
 import shutil
+from collections.abc import Iterator
 from pathlib import Path
 
 import numpy as np
@@ -40,9 +42,36 @@ def model() -> understand.OnnxPhotoModel:
     return load(TINY, TINY / "lock.json")
 
 
-def test_this_build_ships_without_a_photo_model() -> None:
+@pytest.fixture
+def fresh_install(monkeypatch: pytest.MonkeyPatch) -> Iterator[pytest.MonkeyPatch]:
+    """`installed()` is cached per process: start and end each of these tests clean."""
+    monkeypatch.delenv(understand.LOCK_ENV, raising=False)
+    monkeypatch.delenv(understand.FOLDER_ENV, raising=False)
+    understand.installed.cache_clear()
+    yield monkeypatch
+    understand.installed.cache_clear()
+
+
+def test_the_code_ships_without_a_photo_model(fresh_install: pytest.MonkeyPatch) -> None:
+    # The model arrives with the image (infra/models, M17b): a laptop or CI has none.
     assert not understand.LOCK.exists()
     assert understand.installed() is None
+
+
+def test_the_image_names_its_lock_and_folder(fresh_install: pytest.MonkeyPatch) -> None:
+    fresh_install.setenv(understand.LOCK_ENV, str(TINY / "lock.json"))
+    fresh_install.setenv(understand.FOLDER_ENV, str(TINY))
+    found = understand.installed()
+    assert found is not None
+    assert found.id == "siglip-tiny-test"
+
+
+def test_a_named_lock_that_is_not_there_is_an_error(
+    fresh_install: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    fresh_install.setenv(understand.LOCK_ENV, str(tmp_path / "nothing.json"))
+    with pytest.raises(PhotoModelError, match="not a file"):
+        understand.installed()
 
 
 def test_a_changed_file_is_refused_by_name(tmp_path: Path) -> None:

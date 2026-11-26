@@ -1,4 +1,4 @@
-.PHONY: setup sync check lint fmt type test live api web web-dev web-check notebook notebook-v2 design-sheet frame-sheet copy-eval chat-eval feature-walk
+.PHONY: setup sync check lint fmt type test live api web web-dev web-check photo-model notebook notebook-v2 design-sheet frame-sheet copy-eval chat-eval feature-walk
 
 # Git hooks are shared by every worktree of a repo, and pre-commit writes the path of
 # THIS checkout's Python into them. Installing from a worktree would point the main
@@ -36,6 +36,14 @@ live: sync
 
 api: sync
 	uv run uvicorn stratum_api.main:app --reload --port 8000
+
+# The real photo model (M17b) on this laptop: about 300 MB into .stratum/models/siglip,
+# every file checked against infra/models/siglip.lock.json. Without it (the default) a
+# laptop runs with photo search off, as CI does; export the two variables it prints to
+# switch it on for `make api` and the worker.
+photo-model:
+	uv run python infra/models/fetch.py .stratum/models/siglip
+	@echo "export STRATUM_SIGLIP_DIR=$$PWD/.stratum/models/siglip STRATUM_SIGLIP_LOCK=$$PWD/infra/models/siglip.lock.json"
 
 # The editor (apps/web, Node 22). `make web` builds it into apps/web/dist, which `make api`
 # then serves at http://localhost:8000/app. `make web-dev` is the same editor with instant

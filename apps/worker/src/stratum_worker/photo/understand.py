@@ -10,15 +10,17 @@ sigmoid(cosine x scale + bias). Because every pair is scored on its own (a sigmo
 not a softmax across candidates), a low probability means "nothing here fits", which
 is what lets Stratum ask instead of guessing.
 
-The model was chosen, exported to ONNX, shrunk to int8 and measured in the photo lab
-(`ml/photos`, built by Rushil): the numbers behind every setting here are in its
-NOTES.md. Like the face and subject models, every file is checked against SHA-256
-values committed with this code (`model/siglip.lock.json`) before the first use.
-Unlike them, the files are too big for git (about 200 MB), so they are downloaded at
-build time into `model/siglip/` (or the folder in STRATUM_SIGLIP_DIR).
+The model was chosen, exported to ONNX and measured in the photo lab (`ml/photos`,
+built by Rushil). The shipped towers keep their weights in 8 bits and compute in full
+precision (ONNX Runtime's MatMulNBits, M17b): unlike int8 with int8 activations, the
+numbers are the same on every CPU. Like the face and subject models, every file is
+checked against SHA-256 values committed with the code before the first use. Unlike
+them, the files are too big for git (about 300 MB): the image build downloads them
+(`infra/models/fetch.py`) into the folder in STRATUM_SIGLIP_DIR, and
+STRATUM_SIGLIP_LOCK names the committed lock (`infra/models/siglip.lock.json`).
 
-No lock file: this build has no photo model, `installed()` is None and everything
-that would use it says so or carries on as before.
+No lock: this build has no photo model, `installed()` is None and everything that
+would use it says so or carries on as before. That is a laptop or CI by default.
 
 What the folder holds:
 - image.onnx: pixel_values (n x 3 x H x W, float32) -> embedding (n x D), length 1;
@@ -58,6 +60,7 @@ from PIL import Image, ImageOps
 MODELS = Path(__file__).resolve().parent / "model"
 LOCK = MODELS / "siglip.lock.json"
 FOLDER_ENV = "STRATUM_SIGLIP_DIR"
+LOCK_ENV = "STRATUM_SIGLIP_LOCK"
 REQUIRED = ("image.onnx", "text.onnx", "spiece.model", "settings.json")
 PROBE = "types.json"
 # Photos through the image tower at once: memory stays small on a shared worker.
@@ -311,13 +314,19 @@ def load(folder: Path, lock_path: Path) -> OnnxPhotoModel:
 def installed() -> PhotoModel | None:
     """The photo model this build ships with, checked; None when it ships without one.
 
-    A lock with a missing or wrong file is an error, not a quiet None: a deploy that
-    lost its model should fail where someone sees it.
+    The lock is the one STRATUM_SIGLIP_LOCK names (the image sets it), else one next
+    to this code. A lock with a missing or wrong file is an error, not a quiet None,
+    and so is a STRATUM_SIGLIP_LOCK that names no file: a deploy that lost its model
+    should fail where someone sees it.
     """
-    if not LOCK.is_file():
+    named = os.environ.get(LOCK_ENV)
+    lock = Path(named) if named else LOCK
+    if not lock.is_file():
+        if named:
+            raise PhotoModelError(f"{LOCK_ENV} names {named}, which is not a file.")
         return None
     folder = Path(os.environ.get(FOLDER_ENV) or MODELS / "siglip")
-    return load(folder, LOCK)
+    return load(folder, lock)
 
 
 # --- keeping a vector with its photo ---------------------------------------------------
@@ -338,6 +347,7 @@ def unpack(text: str) -> Vector:
 
 __all__ = [
     "LOCK",
+    "LOCK_ENV",
     "OnnxPhotoModel",
     "PhotoModel",
     "PhotoModelError",
