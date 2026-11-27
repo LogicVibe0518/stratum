@@ -1,0 +1,16 @@
+{
+  "name": "stratum-e2e",
+  "private": true,
+  "description": "End-to-end and API tests of a running Stratum (the live demo by default), with Playwright.",
+  "scripts": {
+    "test": "playwright test",
+    "test:chromium": "playwright test --project=chromium --project=api",
+    "typecheck": "tsc --noEmit",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/node": "22.20.7",
+    "typescript": "6.0.3"
+  }
+}
