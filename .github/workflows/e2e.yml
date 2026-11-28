@@ -1,0 +1,42 @@
+name: e2e
+# Playwright against the live demo, in Chromium, Firefox and WebKit: every night, and by
+# hand (Actions -> e2e -> Run workflow), optionally against another server.
+on:
+  schedule:
+    - cron: "17 19 * * *" # 06:17 in Melbourne (AEDT)
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "Server to test (default: the live demo)"
+        required: false
+permissions:
+  contents: read
+concurrency:
+  group: e2e
+  cancel-in-progress: false
+jobs:
+  playwright:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: e2e
+    env:
+      STRATUM_URL: ${{ inputs.url || 'https://stratum-production-d7bd.up.railway.app' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npx playwright test
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-report
+          path: e2e/playwright-report/
+          retention-days: 14

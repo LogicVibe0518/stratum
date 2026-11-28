@@ -11,6 +11,7 @@ data
 clients/*/out
 ml
 benchmarks
+e2e
 .env
 .env.*
 !.env.example

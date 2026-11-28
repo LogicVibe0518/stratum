@@ -1,0 +1,5 @@
+# Playwright's output and the demo sessions it saves (a session is a sign-in token).
+test-results/
+playwright-report/
+blob-report/
+.auth/
