@@ -19,6 +19,21 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run mypy
       - run: uv run pytest
+  # The real photo model (M17b), downloaded and checked against the lock, on GitHub's
+  # x86 runners: the CPU family the int8 models gave different numbers on (M17a).
+  photo-model:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv python install 3.12
+      - run: uv sync --all-packages --locked
+      - run: uv run python infra/models/fetch.py "$RUNNER_TEMP/siglip"
+      - run: uv run pytest apps/worker/tests/test_photo_model_live.py -rs
+        env:
+          STRATUM_SIGLIP_DIR: ${{ runner.temp }}/siglip
+          STRATUM_SIGLIP_LOCK: infra/models/siglip.lock.json
+          STRATUM_PHOTO_MODEL_REQUIRED: "1"
   web:
     runs-on: ubuntu-latest
     defaults:

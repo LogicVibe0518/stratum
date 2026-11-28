@@ -1,0 +1,22 @@
+{
+ "model": "siglip-base-patch16-224@7fd15f06:w8b128",
+ "base": "google/siglip-base-patch16-224@7fd15f0689c79d79e38b1c2e2e2370a7bf2761ed",
+ "licence": "apache-2.0 (infra/models/LICENSE-siglip.txt, NOTICE-siglip.md)",
+ "download": "https://github.com/LogicVibe0518/stratum/releases/download/siglip-w8-v1/",
+ "committed": [
+  "settings.json",
+  "types.json"
+ ],
+ "bytes": {
+  "image.onnx": 105626982,
+  "text.onnx": 189149953,
+  "spiece.model": 798330
+ },
+ "files": {
+  "image.onnx": "1a524d812f17b4dcec15b9f31da1b2750e4569dba99abeec316485668a860e20",
+  "text.onnx": "bc055059fe2142356332aa8e51533fd52fdcd6812886de9b8bbb18073b640895",
+  "spiece.model": "1e5036bed065526c3c212dfbe288752391797c4bb1a284aa18c9a0b23fcaf8ec",
+  "settings.json": "44d5a175844e9ac1ab9eba5c312f899acbeadc59240e6b59c2980d5b166ffc42",
+  "types.json": "9f625c2693c772f2b322fe8bb02b26210a5fb323c57ca6bfdb81583aaca8c02a"
+ }
+}

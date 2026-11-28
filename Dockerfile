@@ -15,6 +15,14 @@ WORKDIR /app
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PROJECT_ENVIRONMENT=/app/.venv \
     PYTHONUNBUFFERED=1 PATH="/app/.venv/bin:$PATH"
 
+# The photo model (M17b): SigLIP's two towers, about 300 MB, every file checked against
+# the committed lock (the build fails on a wrong file). Its own layer, downloaded again
+# only when infra/models changes; outside /app, so the chown below does not copy it.
+COPY infra/models/ /opt/stratum-models/src/
+RUN python /opt/stratum-models/src/fetch.py /opt/stratum-models/siglip
+ENV STRATUM_SIGLIP_DIR=/opt/stratum-models/siglip \
+    STRATUM_SIGLIP_LOCK=/opt/stratum-models/src/siglip.lock.json
+
 # Dependencies first, so a code change does not reinstall numpy and Pillow.
 COPY pyproject.toml uv.lock ./
 COPY packages/spec/pyproject.toml packages/spec/pyproject.toml

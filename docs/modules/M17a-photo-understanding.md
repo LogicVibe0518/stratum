@@ -108,6 +108,10 @@ shows it in the Cursor brief that follows (C12).
 
 ## Stitching the lab's files in (when stage 8 is done)
 
+**Done in M17b (26 Nov 2026), with two changes to this plan:** the towers ship with
+8-bit weights and full-precision maths (int8 gave CPU-dependent numbers on x86), and
+the files come from a GitHub release of this repo. See `M17b-photo-model-live.md`.
+
 1. From `ml/photos/onnx`: `image-int8.onnx` → `image.onnx`, `text-int8.onnx` →
    `text.onnx` (or the fp32 files if stage 5 said so), `spiece.model`; `types.json`
    from `ml/photos`.
